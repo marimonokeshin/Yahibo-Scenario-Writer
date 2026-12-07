@@ -15,7 +15,11 @@
   try { ID = JSON.parse(localStorage.getItem('ysw.team') || 'null'); } catch (e) {}
   if (!ID || !ID.pid || !ID.tok) { ID = { pid: 'u' + rnd(15), tok: rnd(32), name: '' }; try { localStorage.setItem('ysw.team', JSON.stringify(ID)); } catch (e) {} }
 
+  /* プロジェクト：?p=ID（なければ main） */
+  var PJ = 'main';
+  try { var q = new URLSearchParams(location.search).get('p'); if (q && /^[A-Za-z0-9_-]{1,40}$/.test(q)) PJ = q; } catch (e) {}
   function api(path, body) {
+    if (/^(sync|write|presence)/.test(path)) path = 'p/' + PJ + '/' + path;
     var o = { method: body ? 'POST' : 'GET', headers: { 'x-pid': ID.pid, 'x-tok': ID.tok }, cache: 'no-store' };
     if (body) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body); }
     return fetch('api/' + path, o).then(function (r) {
