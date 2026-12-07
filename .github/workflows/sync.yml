@@ -1,5 +1,5 @@
 # MatsukoEditor の src/yahibo-scenario-writer.html を取ってきて、変わっていれば index.html を更新する。
-# 更新して push すると、GitHub Pages が自動で公開し直す。
+# 更新して push すると、Cloudflare Pages が自動で公開し直す。
 name: Sync from MatsukoEditor
 
 on:
