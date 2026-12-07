@@ -162,6 +162,7 @@ aside h3{background:transparent;border-bottom:1px solid var(--ln);font-size:14px
 <input type="file" id="pf" accept=".json,application/json" hidden>
 <div id="cm" hidden role="dialog" aria-label="切り抜き"></div>
 <div id="toast" role="status"></div>
+<script src="team.js"></script>
 <script>
 (function(){if(window.claude)return;window.__yswTest=true;
 var P=new URLSearchParams(location.search).get('u'),pid=P?'test-'+P:(function(){var k='yswpid',v=sessionStorage.getItem(k);if(!v){v='test-'+Math.random().toString(36).slice(2,8);sessionStorage.setItem(k,v);}return v;})(),L=[],R=null;
@@ -406,7 +407,7 @@ else CB.db.doc('meta/project').update({code:genCode()}).then(function(){toast('�
 function join(roles,name){var rec={uid:newUid(),name:name,roles:roles,joined:Date.now()};return CB.db.doc('members/'+CB.pid).set(rec).then(function(){CB.mem[CB.pid]=rec;CB.me=rec;});}
 function go(){CB.on=true;subscribe();head();render();toast('共同作業モードで接続しました');}
 function joinDlg(){dlg('<b style="font-size:16px">プロジェクトに参加</b><p>管理者から受け取った招待コードと、表示名を入力してください。</p><label class="l" for="jc">招待コード</label><input id="jc" autocomplete="off"><label class="l" for="jn">表示名</label><input id="jn" value="'+e(CB.def)+'"><p id="je" style="color:var(--er);min-height:22px"></p><div style="text-align:right"><button class="b pri" id="jg">参加する</button></div>');
-document.getElementById('jg').onclick=function(){var c=document.getElementById('jc').value.trim().toUpperCase(),n=document.getElementById('jn').value.trim();if(!n){document.getElementById('je').textContent='表示名を入力してください';return;}if(c!==CB.code){document.getElementById('je').textContent='招待コードが違います';return;}join(['閲覧者'],n).then(function(){close0();go();});};}
+document.getElementById('jg').onclick=function(){var c=document.getElementById('jc').value.trim().toUpperCase(),n=document.getElementById('jn').value.trim();if(!n){document.getElementById('je').textContent='表示名を入力してください';return;}if(!window.__yswServer&&c!==CB.code){document.getElementById('je').textContent='招待コードが違います';return;}window.__yswInvite=c;join(['閲覧者'],n).then(function(){window.__yswInvite=null;close0();go();},function(x){window.__yswInvite=null;document.getElementById('je').textContent=String(x&&x.message||x);});};}
 function start(){return CB.db.doc('meta/project').get().then(function(m){return CB.db.collection('members').get().then(function(q){q.docs.forEach(function(s){CB.mem[s.id]=s.data();});
 if(!m.exists){var code=genCode();return CB.db.doc('meta/project').set({code:code,created:Date.now()}).then(function(){CB.code=code;return join(['管理者'],CB.def||'管理者');}).then(go);}
 CB.code=m.data().code;if(CB.mem[CB.pid]){CB.me=CB.mem[CB.pid];go();}else joinDlg();});});}

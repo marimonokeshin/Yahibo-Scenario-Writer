@@ -28,7 +28,8 @@ jobs:
         run: |
           curl -fsSL --retry 3 \
             "https://raw.githubusercontent.com/${SRC_REPO}/${SRC_BRANCH}/src/yahibo-scenario-writer.html?t=$(date +%s)" \
-            -o index.html
+            -o "$RUNNER_TEMP/src.html"
+          node scripts/wrap.mjs "$RUNNER_TEMP/src.html" index.html
 
       - name: 変わっていれば push する
         run: |

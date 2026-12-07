@@ -4,6 +4,9 @@
 
 - `index.html`：本体。**自動で更新されるので、直接編集しません**（元は MatsukoEditor の `src/yahibo-scenario-writer.html`）
 - `.github/workflows/sync.yml`：6 時間ごとに元の HTML を取ってきて、変わっていれば `index.html` を更新して push します。すぐ反映したいときは、Actions →「Sync from MatsukoEditor」→「Run workflow」
+- `team.js`：チームで使うための共有。index.html の中の `window.claude`（db・user・room）と同じ形を、`/api/` につないで作る。サーバーや D1 がないときは、今までどおりテストモード（そのブラウザの中だけ）で動く
+- `functions/api/[[path]].js`：共有の保存先（Cloudflare Pages Functions ＋ D1）。メンバーと役割・招待コードをサーバーでも確かめる
+- `scripts/wrap.mjs`：元の HTML に `team.js` を読み込む行を足して index.html にする
 - `_headers`：Cloudflare Pages の設定。`index.html` を毎回確かめに行くようにして、更新がすぐ届くようにしています
 
 ## Cloudflare Pages の設定
@@ -15,4 +18,19 @@
 | Build command | （空欄） |
 | Build output directory | `/` |
 
-書いた台本は、開いたブラウザの中（localStorage）に保存されます。サーバーには送られません。
+## チームで使うための設定（D1）
+
+1. Cloudflare の「ストレージとデータベース」→「D1」で、データベースを作る（名前は何でもよい。例：`ysw`）
+2. Pages のプロジェクト →「設定」→「バインディング」→「追加」→「D1 データベース」
+   - 変数名：`DB`
+   - データベース：1. で作ったもの
+3. 「デプロイ」から、最新のデプロイを「再試行」する（バインディングは次のデプロイから効く）
+
+表は最初に開いたときに自動で作られます。
+
+## 使い方
+
+- 最初に開いた人が管理者になり、プロジェクトができます
+- ほかの人は、管理者が「メンバー」で見せる招待コードと表示名を入れて参加します（最初は閲覧者）。役割は管理者が変えます
+- 人の見分けは、ブラウザに保存した鍵で行います。ブラウザのデータを消したり、別のブラウザで開いたりすると、別の人として参加し直しになります
+- 1 つの公開先で、1 つのプロジェクトを扱います。絵コンテの画像などで 1 つの部分が約 1.8MB を超えると、共有できません
