@@ -358,13 +358,16 @@ function cursorSoon() { clearTimeout(curT); curT = setTimeout(sendCursor, 60); }
 // ---------- ほかの人のカーソルを描く ----------
 
 let layer = null;
+// 本文（#view）の中に置く：本文と一緒にスクロールし、本文の外（ヘッダーなど）には出ない
 function ensureLayer() {
-  if (layer && layer.isConnected) return layer;
+  const v = document.getElementById('view');
+  if (layer && layer.parentNode === v) return layer;
+  if (getComputedStyle(v).position === 'static') v.style.position = 'relative';
   layer = document.createElement('div');
   layer.id = 'ywc';
   layer.setAttribute('aria-hidden', 'true');
-  layer.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:50';
-  document.body.appendChild(layer);
+  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5';
+  v.appendChild(layer);
   return layer;
 }
 
@@ -396,6 +399,10 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 function drawCursors() {
   if (!aw) return;
   const L = ensureLayer();
+  const v = L.parentNode, vb = v.getBoundingClientRect();
+  // 画面の座標 → 本文の中の座標
+  const X = (x) => x - vb.left - v.clientLeft + v.scrollLeft;
+  const Yc = (y) => y - vb.top - v.clientTop + v.scrollTop;
   let h = '';
   aw.getStates().forEach((st, id) => {
     if (id === doc.clientID || !st || !st.cur || !st.name) return;
@@ -404,7 +411,7 @@ function drawCursors() {
     const color = /^#[0-9a-f]{6}$/i.test(st.color || '') ? st.color : '#888888';
     const r = el.getBoundingClientRect();
     // 欄の枠
-    h += '<div style="position:fixed;left:' + (r.left - 1) + 'px;top:' + (r.top - 1) + 'px;width:' + (r.width + 2) + 'px;height:' + (r.height + 2) + 'px;border:1px solid ' + color + ';border-radius:3px;box-sizing:border-box"></div>';
+    h += '<div style="position:absolute;left:' + X(r.left - 1) + 'px;top:' + Yc(r.top - 1) + 'px;width:' + (r.width + 2) + 'px;height:' + (r.height + 2) + 'px;border:1px solid ' + color + ';border-radius:3px;box-sizing:border-box"></div>';
     let x = r.left, y = r.top, lh = 18;
     const t = ytextOf(c);
     if (t && c.a) {
@@ -415,11 +422,11 @@ function drawCursors() {
           x = p.x; y = p.y; lh = p.h;
         }
       } catch { /* 位置がわからない */ }
-      if (x >= r.left - 1 && x <= r.right + 1 && y >= r.top - lh && y <= r.bottom) {
-        h += '<div style="position:fixed;left:' + (x - 1) + 'px;top:' + y + 'px;width:2px;height:' + lh + 'px;background:' + color + '"></div>';
+      if (x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 2 && y + lh <= r.bottom + 2) {
+        h += '<div style="position:absolute;left:' + X(x - 1) + 'px;top:' + Yc(y) + 'px;width:2px;height:' + lh + 'px;background:' + color + '"></div>';
       } else { x = r.left; y = r.top; }
     }
-    h += '<div style="position:fixed;left:' + (x - 1) + 'px;top:' + (y - 16) + 'px;background:' + color + ';color:#fff;font-size:11px;line-height:16px;padding:0 4px;border-radius:3px 3px 3px 0;white-space:nowrap;font-family:inherit">' + esc(st.name) + '</div>';
+    h += '<div style="position:absolute;left:' + X(r.right + 1) + 'px;transform:translateX(-100%);top:' + Yc(r.top - 17) + 'px;background:' + color + ';color:#fff;font-size:11px;line-height:16px;padding:0 4px;border-radius:3px 3px 0 0;white-space:nowrap;font-family:inherit">' + esc(st.name) + '</div>';
   });
   L.innerHTML = h;
 }
