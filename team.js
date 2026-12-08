@@ -126,9 +126,11 @@
   var AUTH = 'https://login.microsoftonline.com/common/oauth2/v2.0/';
   function b64u(buf) { var s = '', a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function here() { return location.origin + location.pathname; }
-  function login() {
+  /* ret：ログインのあとに戻る場所（このサイトの中のパス。Portal の Web 版の /portal/ など） */
+  function login(ret) {
     var ver = rnd(64), st = rnd(24), nonce = rnd(24);
-    try { sessionStorage.setItem('ysw.auth', JSON.stringify({ ver: ver, st: st, nonce: nonce, back: location.search })); } catch (e) {}
+    if (typeof ret !== 'string' || !/^\/[^\/\\]/.test(ret)) ret = '';
+    try { sessionStorage.setItem('ysw.auth', JSON.stringify({ ver: ver, st: st, nonce: nonce, back: location.search, ret: ret })); } catch (e) {}
     return crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)).then(function (h) {
       var p = new URLSearchParams({ client_id: CFG.clientId, response_type: 'code', redirect_uri: here(), response_mode: 'query', scope: 'openid profile email', state: st, nonce: nonce, code_challenge: b64u(h), code_challenge_method: 'S256', prompt: 'select_account' });
       location.assign(AUTH + 'authorize?' + p.toString());
@@ -148,7 +150,7 @@
     var a = null;
     try { a = JSON.parse(sessionStorage.getItem('ysw.auth') || 'null'); sessionStorage.removeItem('ysw.auth'); } catch (e) {}
     if (!a || qs.get('state') !== a.st) return false;
-    var back = here() + (a.back || '');
+    var back = a.ret ? location.origin + a.ret : here() + (a.back || '');
     if (err) { location.replace(back); return true; }
     var body = new URLSearchParams({ client_id: CFG.clientId, grant_type: 'authorization_code', code: code, redirect_uri: here(), code_verifier: a.ver, scope: 'openid profile email' });
     fetch(AUTH + 'token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: body.toString() })
@@ -162,6 +164,15 @@
       .then(function () { location.replace(back); });
     return true;
   }
+  /* Portal の Web 版の「ログイン」：?login=1&ret=/portal/ */
+  try {
+    var lq = new URLSearchParams(location.search);
+    if (CFG.clientId && lq.get('login') === '1' && !lq.get('code')) {
+      window.claude = { use: function () { return new Promise(function () {}); } };
+      login(lq.get('ret') || '');
+      return;
+    }
+  } catch (e) {}
   if (CFG.clientId && finish()) {
     /* 戻り先に移るまで、画面を始めない */
     window.claude = { use: function () { return new Promise(function () {}); } };
