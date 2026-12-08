@@ -1,0 +1,15 @@
+# 共同作成のサーバー（Cloudflare Worker ＋ Durable Object）
+# Pages（functions/api）から、Durable Object のバインド ROOM でだけ呼ばれる。外からは直接つながらない
+name = "yahibo-collab"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

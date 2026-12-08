@@ -9,6 +9,12 @@
 // - 権限：そのプロジェクトのメンバー（members/{pid}）だけが読み書きできる。メンバーでない人は、招待コードを付けて自分を「閲覧者」で登録することだけできる
 //   役割ごとの書ける範囲は、画面の canSec と同じにしている
 // - デスクトップ版（Tauri）の画面から使えるように、CORS で tauri://localhost などを許す
+// - Microsoft アカウントでのログイン（学校用・職場用・個人）：ID トークンを確かめて、どの端末でも同じ pid（ms_…）にする
+//   その端末の合い言葉は sessions の表に置く（ログインした pid は、合い言葉を最初に来た人が決めることはできない）
+// - ゲスト：管理者が閲覧のリンク（meta/project の view）を作ると、そのキー（x-view）を持つ人は閲覧だけできる
+// - 共同作成：/api/p/{id}/ticket で 1 分だけのチケットを出し、/api/p/{id}/ws で Durable Object（ROOM）に渡す
+//   Durable Object がまだ空なら、D1 の sections から最初の中身を入れる
+import { CLIENT_ID } from '../_config.js';
 
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, col TEXT NOT NULL, data TEXT, ver INTEGER NOT NULL)',
@@ -20,6 +26,9 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS counter (k TEXT PRIMARY KEY, v INTEGER NOT NULL)',
   "INSERT OR IGNORE INTO counter (k, v) VALUES ('ver', 0)",
   "INSERT OR IGNORE INTO counter (k, v) VALUES ('schema', 1)",
+  'CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, pid TEXT NOT NULL, created INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS sessions_pid ON sessions (pid)',
+  'CREATE TABLE IF NOT EXISTS tickets (t TEXT PRIMARY KEY, pj TEXT NOT NULL, w TEXT NOT NULL, exp INTEGER NOT NULL)',
 ];
 let ready = false;
 const PEER_MS = 9000;
@@ -45,7 +54,7 @@ function cors(req) {
   return {
     'access-control-allow-origin': o,
     'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'content-type, x-pid, x-tok',
+    'access-control-allow-headers': 'content-type, x-pid, x-tok, x-view',
     'access-control-max-age': '86400',
     vary: 'origin',
   };
@@ -111,12 +120,16 @@ async function put(db, path, data) {
   return v;
 }
 
-// 人を確かめる。初めての pid なら tok を覚える
+// 人を確かめる。初めての pid なら tok を覚える。ログインした pid（ms_…）は sessions で確かめる
 async function who(req, db) {
   const pid = req.headers.get('x-pid') || '';
   const tok = req.headers.get('x-tok') || '';
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(pid) || tok.length < 16) return null;
   const h = await sha(tok);
+  if (pid.startsWith('ms_')) {
+    const s = await db.prepare('SELECT 1 FROM sessions WHERE h = ? AND pid = ?').bind(h, pid).first();
+    return s ? pid : null;
+  }
   const u = await db.prepare('SELECT tok FROM users WHERE pid = ?').bind(pid).first();
   if (!u) await db.prepare('INSERT INTO users (pid, tok, created) VALUES (?, ?, ?)').bind(pid, h, Date.now()).run();
   else if (u.tok !== h) return null;
@@ -214,20 +227,25 @@ async function inProject(req, db, pid, id, route) {
   // main で、まだプロジェクトがない（最初の 1 人）か、メンバーなら、全部読み書きできる
   const open = id === MAIN && !project;
   const member = open || !!me;
+  const guest = !member && !!project && !!project.view && req.headers.get('x-view') === project.view;
 
   if (route === 'sync' && req.method === 'GET') {
     const since = Math.max(0, +new URL(req.url).searchParams.get('since') || 0);
     const rows = (await db.prepare("SELECT path, data, ver FROM docs WHERE ver > ? AND path LIKE ? ESCAPE '\\' ORDER BY ver").bind(since, pre.replace(/[\\%_]/g, '\\$&') + '%').all()).results;
     const top = await db.prepare("SELECT v FROM counter WHERE k = 'ver'").first();
     let docs = rows.map((r) => ({ path: r.path.slice(pre.length), data: r.data == null ? null : JSON.parse(r.data) }));
-    if (!member) {
+    if (guest) {
+      // ゲスト：中身とメンバーの名前は見せる。招待コード・閲覧のキー・履歴は見せない
+      docs = docs.filter((d) => !d.path.startsWith('log/'))
+        .map((d) => (d.path === 'meta/project' && d.data ? { path: d.path, data: { created: d.data.created } } : d));
+    } else if (!member) {
       // メンバーでない人には、参加するのに要るものだけ（招待コードは見せない）
       docs = docs.filter((d) => d.path === 'meta/project' || d.path.startsWith('members/'))
         .map((d) => (d.path === 'meta/project' && d.data ? { path: d.path, data: { created: d.data.created } } : d));
     }
     const now = Date.now();
     const pr = member ? (await db.prepare('SELECT pid, p FROM presence2 WHERE pj = ? AND ts > ?').bind(id, now - PEER_MS).all()).results : [];
-    return json({ ver: top.v, member, gone: !known && !open && id !== MAIN, docs, peers: pr.map((r) => ({ isMe: r.pid === pid, presence: JSON.parse(r.p || 'null') })) });
+    return json({ ver: top.v, member, guest, gone: !known && !open && id !== MAIN, docs, peers: pr.map((r) => ({ isMe: r.pid === pid, presence: JSON.parse(r.p || 'null') })) });
   }
 
   if (route === 'presence' && req.method === 'POST') {
@@ -236,6 +254,31 @@ async function inProject(req, db, pid, id, route) {
     await db.prepare('INSERT INTO presence2 (pj, pid, p, ts) VALUES (?, ?, ?, ?) ON CONFLICT(pj, pid) DO UPDATE SET p = excluded.p, ts = excluded.ts')
       .bind(id, pid, JSON.stringify(b.p ?? null).slice(0, 4000), Date.now()).run();
     return json({ ok: true });
+  }
+
+  if (route === 'ticket' && req.method === 'POST') {
+    if (!member && !guest) return json({ error: 'メンバーではありません' }, 403);
+    if (!ROOM_NS) return json({ ws: false });
+    const write = guest ? [] : open ? SECS : SECS.filter((k) => canWrite(me, pid, 'sections/' + k, 'set', null, null));
+    await seedRoom(db, id);
+    const t = rnd(32);
+    const now = Date.now();
+    await db.batch([
+      db.prepare('DELETE FROM tickets WHERE exp < ?').bind(now),
+      db.prepare('INSERT INTO tickets (t, pj, w, exp) VALUES (?, ?, ?, ?)').bind(await sha(t), id, write.join(','), now + 60000),
+    ]);
+    return json({ ws: true, t, write });
+  }
+
+  if (route === 'share' && req.method === 'POST') {
+    // ゲストの閲覧リンクを作る・やめる（管理者だけ）
+    if (!has(me, ADMIN) || !project) return json({ error: 'この操作の権限がありません' }, 403);
+    const b = await req.json().catch(() => ({}));
+    const next = Object.assign({}, project);
+    if (b.on) next.view = project.view && !b.renew ? project.view : rnd(24, 'abcdefghijkmnpqrstuvwxyz23456789');
+    else delete next.view;
+    await put(db, pre + 'meta/project', next);
+    return json({ ok: true, view: next.view || null });
   }
 
   if (route === 'write' && req.method === 'POST') {
@@ -280,6 +323,99 @@ async function inProject(req, db, pid, id, route) {
   return json({ error: 'ありません' }, 404);
 }
 
+// ---------- 共同作成（Durable Object） ----------
+
+const SECS = ['plan', 'scenes', 'rows', 'cards', 'memos'];
+let ROOM_NS = null;
+const room = (id) => ROOM_NS.get(ROOM_NS.idFromName(id));
+
+// Durable Object が空なら、D1 の sections を最初の中身にする
+async function seedRoom(db, id) {
+  const st = room(id);
+  const e = await (await st.fetch('https://room/empty')).json();
+  if (!e.empty) return;
+  const o = {};
+  for (const k of SECS) {
+    const d = await getDoc(db, 'p/' + id + '/sections/' + k);
+    if (!d || typeof d.j !== 'string') continue;
+    try { o[k] = JSON.parse(d.j); } catch { /* そのまま */ }
+  }
+  if (Object.keys(o).length) await st.fetch('https://room/seed', { method: 'POST', body: JSON.stringify(o) });
+}
+
+async function toRoom(req, db, id) {
+  if (!ROOM_NS) return json({ error: '共同作成のサーバーがつながっていません' }, 503);
+  if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'WebSocket だけです' }, 426);
+  const t = new URL(req.url).searchParams.get('t') || '';
+  const h = await sha(t);
+  const r = await db.prepare('DELETE FROM tickets WHERE t = ? AND pj = ? AND exp > ? RETURNING w').bind(h, id, Date.now()).first();
+  if (!r) return json({ error: 'チケットが違います' }, 403);
+  const hd = new Headers();
+  hd.set('upgrade', 'websocket');
+  hd.set('x-write', r.w);
+  return room(id).fetch(new Request('https://room/ws', { headers: hd }));
+}
+
+// ---------- Microsoft アカウントでのログイン ----------
+
+const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const b64uJson = (s) => JSON.parse(new TextDecoder().decode(b64u(s)));
+let JWKS = null, JWKS_AT = 0;
+
+async function msKey(kid) {
+  for (let i = 0; i < 2; i++) {
+    if (!JWKS || Date.now() - JWKS_AT > 3600000 || i === 1) {
+      const r = await fetch('https://login.microsoftonline.com/common/discovery/v2.0/keys');
+      JWKS = (await r.json()).keys || [];
+      JWKS_AT = Date.now();
+    }
+    const k = JWKS.find((x) => x.kid === kid);
+    if (k) return k;
+  }
+  return null;
+}
+
+// ID トークン（RS256）を確かめて、中身を返す。違えば null
+async function verifyIdToken(idt, clientId, nonce) {
+  const part = String(idt || '').split('.');
+  if (part.length !== 3) return null;
+  let hd, pl;
+  try { hd = b64uJson(part[0]); pl = b64uJson(part[1]); } catch { return null; }
+  if (hd.alg !== 'RS256' || !hd.kid) return null;
+  const k = await msKey(hd.kid);
+  if (!k) return null;
+  const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: k.n, e: k.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(part[2]), new TextEncoder().encode(part[0] + '.' + part[1]));
+  if (!ok) return null;
+  const now = Date.now() / 1000;
+  if (pl.aud !== clientId || !(pl.exp > now - 300) || (pl.nbf && pl.nbf > now + 300)) return null;
+  if (!pl.tid || !pl.oid || pl.iss !== 'https://login.microsoftonline.com/' + pl.tid + '/v2.0') return null;
+  if (nonce && pl.nonce !== nonce) return null;
+  return pl;
+}
+
+async function login(req, db, clientId) {
+  if (!clientId) return json({ error: 'ログインの設定がありません' }, 503);
+  const b = await req.json().catch(() => ({}));
+  const pl = await verifyIdToken(b.id_token, clientId, b.nonce);
+  if (!pl) return json({ error: 'ログインを確かめられませんでした' }, 401);
+  const pid = 'ms_' + (await sha(pl.tid + ':' + pl.oid)).slice(0, 40);
+  const tok = rnd(40, 'abcdefghijkmnpqrstuvwxyz23456789');
+  const now = Date.now();
+  await db.prepare('INSERT INTO sessions (h, pid, created) VALUES (?, ?, ?)').bind(await sha(tok), pid, now).run();
+  // ログインする前の pid（この端末）で入っていたプロジェクトを、ログインした pid に移す
+  const old = await who(req, db).catch(() => null);
+  if (old && old !== pid && !old.startsWith('ms_')) {
+    const rows = (await db.prepare("SELECT path, data FROM docs WHERE path LIKE 'p/%/members/' || ? AND data IS NOT NULL").bind(old).all()).results;
+    for (const r of rows) {
+      const np = r.path.slice(0, -old.length) + pid;
+      if (!(await getDoc(db, np))) await put(db, np, JSON.parse(r.data));
+      await put(db, r.path, null);
+    }
+  }
+  return json({ pid, tok, name: cleanName(pl.name, ''), email: pl.preferred_username || pl.email || '' });
+}
+
 export async function onRequest(ctx) {
   const { request: req, env, params } = ctx;
   CORS = cors(req);
@@ -287,9 +423,18 @@ export async function onRequest(ctx) {
   const db = env.DB;
   const seg = params.path || [];
   const route = seg.join('/');
-  if (route === 'ping') return json({ ok: !!db, v: 2 });
+  ROOM_NS = env.ROOM || null;
+  const clientId = env.MS_CLIENT_ID || CLIENT_ID;
+  if (route === 'ping') return json({ ok: !!db, v: 3, clientId, ws: !!env.ROOM });
   if (!db) return json({ error: 'D1 のデータベース（DB）がつながっていません' }, 503);
   await setup(db);
+  // WebSocket：ブラウザーはヘッダーを付けられないので、チケットで確かめる
+  if (seg[0] === 'p' && isId(seg[1]) && seg[2] === 'ws' && seg.length === 3) return toRoom(req, db, seg[1]);
+  if (route === 'login' && req.method === 'POST') return login(req, db, clientId);
+  if (route === 'logout' && req.method === 'POST') {
+    await db.prepare('DELETE FROM sessions WHERE h = ?').bind(await sha(req.headers.get('x-tok') || '')).run();
+    return json({ ok: true });
+  }
   const pid = await who(req, db);
   if (!pid) return json({ error: 'この端末を確かめられませんでした' }, 401);
 

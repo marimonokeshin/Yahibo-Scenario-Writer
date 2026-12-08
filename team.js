@@ -1,10 +1,14 @@
 /* チームで使うための共有（Cloudflare Pages Functions ＋ D1）
    claude.ai の window.claude（db・user・room・downloads）と同じ形を、/api/ につないで作る。
-   サーバーがない・D1 がつながっていないときは何もしない（index.html のテストモードで動く） */
+   サーバーがない・D1 がつながっていないときは何もしない（index.html のテストモードで動く）
+   - Microsoft アカウントでのログイン（ある場合）：PKCE でコードを受け取り、ID トークンをサーバーで確かめる
+   - ゲスト：URL の ?v=キー で、閲覧だけ
+   - collab.js（同時編集）に、api・プロジェクト・自分を window.YSW で渡す */
 (function () {
   if (window.claude) return;
+  var CFG = null;
   function ping() {
-    try { var x = new XMLHttpRequest(); x.open('GET', 'api/ping', false); x.send(); return x.status === 200 && JSON.parse(x.responseText).ok; } catch (e) { return false; }
+    try { var x = new XMLHttpRequest(); x.open('GET', 'api/ping', false); x.send(); if (x.status !== 200) return false; CFG = JSON.parse(x.responseText); return CFG.ok; } catch (e) { return false; }
   }
   if (!ping()) return;
   window.__yswServer = true;
@@ -15,12 +19,17 @@
   try { ID = JSON.parse(localStorage.getItem('ysw.team') || 'null'); } catch (e) {}
   if (!ID || !ID.pid || !ID.tok) { ID = { pid: 'u' + rnd(15), tok: rnd(32), name: '' }; try { localStorage.setItem('ysw.team', JSON.stringify(ID)); } catch (e) {} }
 
-  /* プロジェクト：?p=ID（なければ main） */
-  var PJ = 'main';
-  try { var q = new URLSearchParams(location.search).get('p'); if (q && /^[A-Za-z0-9_-]{1,40}$/.test(q)) PJ = q; } catch (e) {}
+  /* プロジェクト：?p=ID（なければ main）。ゲストのキー：?v= */
+  var PJ = 'main', VIEW = '';
+  try {
+    var qs = new URLSearchParams(location.search), q = qs.get('p'), v = qs.get('v');
+    if (q && /^[A-Za-z0-9_-]{1,40}$/.test(q)) PJ = q;
+    if (v && /^[a-z0-9]{8,64}$/.test(v)) VIEW = v;
+  } catch (e) {}
   function api(path, body) {
-    if (/^(sync|write|presence)/.test(path)) path = 'p/' + PJ + '/' + path;
+    if (/^(sync|write|presence|ticket|share)/.test(path)) path = 'p/' + PJ + '/' + path;
     var o = { method: body ? 'POST' : 'GET', headers: { 'x-pid': ID.pid, 'x-tok': ID.tok }, cache: 'no-store' };
+    if (VIEW) o.headers['x-view'] = VIEW;
     if (body) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body); }
     return fetch('api/' + path, o).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; });
@@ -36,6 +45,7 @@
       /* メンバーになったら、全部を取り直す */
       if (MEMBER === false && j.member) { MEMBER = true; VER = 0; return sync(); }
       MEMBER = j.member;
+      window.__yswGuest = !!j.guest;
       apply(j.docs); VER = j.ver;
       PEERS = j.peers || [];
       if (j.docs.length) fire();
@@ -111,4 +121,59 @@
     downloads: function () { return downloads; }
   };
   window.claude = { use: function (n) { return Promise.resolve(C[n] ? C[n]() : null); } };
+
+  /* ---------- Microsoft アカウントでのログイン ---------- */
+  var AUTH = 'https://login.microsoftonline.com/common/oauth2/v2.0/';
+  function b64u(buf) { var s = '', a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function here() { return location.origin + location.pathname; }
+  function login() {
+    var ver = rnd(64), st = rnd(24), nonce = rnd(24);
+    try { sessionStorage.setItem('ysw.auth', JSON.stringify({ ver: ver, st: st, nonce: nonce, back: location.search })); } catch (e) {}
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)).then(function (h) {
+      var p = new URLSearchParams({ client_id: CFG.clientId, response_type: 'code', redirect_uri: here(), response_mode: 'query', scope: 'openid profile email', state: st, nonce: nonce, code_challenge: b64u(h), code_challenge_method: 'S256', prompt: 'select_account' });
+      location.assign(AUTH + 'authorize?' + p.toString());
+    });
+  }
+  function logout() {
+    return api('logout', {}).catch(function () {}).then(function () {
+      ID = { pid: 'u' + rnd(15), tok: rnd(32), name: '' };
+      try { localStorage.setItem('ysw.team', JSON.stringify(ID)); } catch (e) {}
+      location.reload();
+    });
+  }
+  /* ログインから戻ってきたとき：コードを ID トークンに換えて、サーバーで確かめる */
+  function finish() {
+    var qs = new URLSearchParams(location.search), code = qs.get('code'), err = qs.get('error');
+    if (!code && !err) return false;
+    var a = null;
+    try { a = JSON.parse(sessionStorage.getItem('ysw.auth') || 'null'); sessionStorage.removeItem('ysw.auth'); } catch (e) {}
+    if (!a || qs.get('state') !== a.st) return false;
+    var back = here() + (a.back || '');
+    if (err) { location.replace(back); return true; }
+    var body = new URLSearchParams({ client_id: CFG.clientId, grant_type: 'authorization_code', code: code, redirect_uri: here(), code_verifier: a.ver, scope: 'openid profile email' });
+    fetch(AUTH + 'token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: body.toString() })
+      .then(function (r) { return r.json(); })
+      .then(function (t) { if (!t.id_token) throw new Error(t.error_description || 'token'); return api('login', { id_token: t.id_token, nonce: a.nonce }); })
+      .then(function (j) {
+        ID = { pid: j.pid, tok: j.tok, name: j.name || '', email: j.email || '', ms: true };
+        try { localStorage.setItem('ysw.team', JSON.stringify(ID)); } catch (e) {}
+      })
+      .catch(function (e) { try { sessionStorage.setItem('ysw.authErr', String(e && e.message || e)); } catch (x) {} })
+      .then(function () { location.replace(back); });
+    return true;
+  }
+  if (CFG.clientId && finish()) {
+    /* 戻り先に移るまで、画面を始めない */
+    window.claude = { use: function () { return new Promise(function () {}); } };
+    return;
+  }
+  var authErr = null;
+  try { authErr = sessionStorage.getItem('ysw.authErr'); sessionStorage.removeItem('ysw.authErr'); } catch (e) {}
+
+  window.YSW = {
+    api: api, pj: PJ, view: VIEW, ws: !!CFG.ws,
+    me: function () { return { pid: ID.pid, name: ID.name || '', email: ID.email || '', ms: !!ID.ms }; },
+    canLogin: !!CFG.clientId, login: login, logout: logout, authErr: authErr,
+    guest: function () { return !!window.__yswGuest; }
+  };
 })();

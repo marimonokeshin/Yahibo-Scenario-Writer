@@ -7,6 +7,11 @@
 - `team.js`：チームで使うための共有。index.html の中の `window.claude`（db・user・room）と同じ形を、`/api/` につないで作る。サーバーや D1 がないときは、今までどおりテストモード（そのブラウザの中だけ）で動く
 - `functions/api/[[path]].js`：共有の保存先（Cloudflare Pages Functions ＋ D1）。メンバーと役割・招待コードをサーバーでも確かめる
 - `scripts/wrap.mjs`：元の HTML に `team.js` を読み込む行を足して index.html にする
+- `team.js`・`collab.js` のほか：
+  - `collab/client/collab.js`：同時編集（Yjs）の元のコード。`collab` で `npm run build` すると `collab.js` ができる
+  - `collab/shared/ydata.js`：画面のデータと Yjs の文書の行き来（画面と Worker の両方で使う）
+  - `collab/worker/`：同時編集のサーバー（Cloudflare Worker ＋ Durable Object）
+  - `functions/_config.js`：Microsoft のログインのクライアント ID
 - `_headers`：Cloudflare Pages の設定。`index.html` を毎回確かめに行くようにして、更新がすぐ届くようにしています
 
 ## Cloudflare Pages の設定
@@ -46,3 +51,20 @@
   - `POST /api/projects/{id}/rename`・`/delete`（管理者だけ）
   - `GET /api/p/{id}/sync`・`POST /api/p/{id}/write`・`POST /api/p/{id}/presence`
 - デスクトップ版（Matsuko Editor に同梱の Scenario Writer・Yahibo Portal）からも使えるように、`tauri://localhost` などからの呼び出しを許しています。
+
+## Microsoft アカウントでのログイン
+
+- 学校用・職場用・個人の Microsoft アカウントでログインできます。ログインしなくても、今までどおり招待コードで参加できます
+- ログインすると、どの端末でも同じ人になります（ブラウザーのデータを消しても、ログインし直せば戻ります）
+- 設定：[docs/entra.md](docs/entra.md)
+
+## ゲスト（閲覧だけ）
+
+- 管理者が「メンバー」→「ゲストの閲覧リンク」をオンにすると、そのリンク（`?p=…&v=…`）を知っている人は、ログインなしで閲覧できます
+- 「再発行」で前のリンクを使えなくします。オフにすると、だれも開けなくなります
+
+## 共同作成（同時編集）
+
+- 同じ欄を何人でも同時に書けます。ほかの人のカーソルが名前つきで出ます
+- 設定：[docs/collab.md](docs/collab.md)（設定しなければ、今までどおりの同期で動きます）
+

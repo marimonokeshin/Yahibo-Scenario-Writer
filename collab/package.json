@@ -1,0 +1,17 @@
+{
+  "name": "yahibo-scenario-writer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild client/collab.js --bundle --minify --format=iife --target=es2019 --outfile=../collab.js"
+  },
+  "dependencies": {
+    "lib0": "^0.2.99",
+    "y-protocols": "^1.0.6",
+    "yjs": "^13.6.20"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "wrangler": "^4.171.1"
+  }
+}
