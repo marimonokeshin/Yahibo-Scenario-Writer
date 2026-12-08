@@ -22,6 +22,7 @@ const W = window;
 let doc = null, aw = null, ws = null;
 let on = false, synced = false, wait = 1000, timer = null, d1 = null, ever = false;
 let applying = false;
+let headT = null;
 const changedSecs = new Set();
 
 const g = (n) => W[n];
@@ -224,7 +225,11 @@ function newDoc() {
       encoding.writeVarUint(e, MSG_AWARENESS);
       encoding.writeVarUint8Array(e, awarenessProtocol.encodeAwarenessUpdate(aw, added.concat(updated, removed)));
       send(encoding.toUint8Array(e));
-    } else drawCursors();
+    } else {
+      drawCursors();
+      // オンラインの人の一覧（ヘッダー）を、すぐ描き直す
+      if (added.length || removed.length) { clearTimeout(headT); headT = setTimeout(() => { if (typeof g('head') === 'function') g('head')(); }, 100); }
+    }
   });
   setMe();
 }
