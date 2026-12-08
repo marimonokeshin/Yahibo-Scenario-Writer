@@ -183,6 +183,7 @@
 
   window.YSW = {
     api: api, pj: PJ, view: VIEW, ws: !!CFG.ws,
+    portal: new URL('portal/', location.origin + '/').href,
     me: function () { return { pid: ID.pid, name: ID.name || '', email: ID.email || '', ms: !!ID.ms }; },
     canLogin: !!CFG.clientId, login: login, logout: logout, authErr: authErr,
     guest: function () { return !!window.__yswGuest; }
