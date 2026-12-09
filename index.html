@@ -187,6 +187,12 @@ table.sc{min-width:0!important}
 .sc td[data-f="op"] .b{height:34px!important;min-width:36px}
 .cbox{max-width:100vw}
 }
+#cbig{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:var(--bg);color:var(--tx);cursor:pointer}
+#cbig[hidden]{display:none}
+#cbig .cbl{font-size:min(5vw,6vh);font-weight:700;color:var(--mu)}
+#cbig .cbc{font-size:min(19vw,32vh);font-weight:700;line-height:1;letter-spacing:.12em;margin-right:-.12em;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;white-space:nowrap}
+#cbig .cbu{font-size:min(3.4vw,4.5vh);color:var(--mu)}
+#cbig .cbx{position:absolute;top:16px;right:16px;width:44px;height:44px;border:1px solid var(--bd);border-radius:22px;background:none;color:var(--tx);font-size:22px;cursor:pointer}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -436,7 +442,7 @@ function matrix(){var m=[['管理者','すべて'],['講師・ディレクター
 return '<div class="card"><b>ロールと編集できる項目</b><div class="wrap"><table style="min-width:420px"><tbody>'+m.map(function(r){return '<tr><td style="white-space:nowrap">'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+'</tbody></table></div><p style="color:var(--mu);margin:8px 0 0">試験運用：権限は、この画面での制御です。厳密な保護ではありません。1人に複数のロールを付けられます。</p></div>';}
 V.members=function(){if(!CB.on)return '<h2>メンバー</h2><div class="card">共同作業は、共有されたページを開いたときに使えます。</div>'+matrix();
 var adm=hasR('管理者'),me=CB.me,h='<h2>メンバー</h2>'+(CB.guest?'':'<div class="card"><b>自分</b><div class="grid2"><div><label class="l" for="mn">表示名</label><input id="mn" data-mn value="'+e(me.name)+'"></div><div><label class="l">ユーザーID（固有）</label><div style="padding:6px 0">'+e(me.uid)+'</div></div></div><div style="color:var(--mu)">ロール：'+e(myRoles().join('、'))+'</div></div>');
-if(adm)h+='<div class="card"><b>招待コード</b><p style="font-size:20px;letter-spacing:3px;margin:6px 0">'+e(CB.code)+'</p><button class="b" data-recode>コードを再発行</button> <span style="color:var(--mu)">コードを知っている人は、閲覧者として参加できます。</span></div>';
+if(adm)h+='<div class="card"><b>招待コード</b><p style="font-size:20px;letter-spacing:3px;margin:6px 0">'+e(CB.code)+'</p><button class="b" data-cbig>拡大表示</button> <button class="b" data-recode>コードを再発行</button> <span style="color:var(--mu)">コードを知っている人は、閲覧者として参加できます。</span></div>';
 if(adm&&window.YSW){var vu=CB.view?location.origin+location.pathname+'?p='+encodeURIComponent(YSW.pj)+'&v='+CB.view:'';h+='<div class="card"><b>ゲストの閲覧リンク</b><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label style="color:var(--tx)"><input type="checkbox" data-share style="width:auto"'+(CB.view?' checked':'')+'> リンクを知っている人は閲覧できる</label></div>'+(vu?'<div style="display:flex;gap:8px;margin-top:8px"><input id="vlink" readonly value="'+e(vu)+'" aria-label="ゲストの閲覧リンク" style="flex:1"><button class="b" data-vcopy>コピー</button><button class="b" data-vrenew>再発行</button></div>':'')+'</div>';}
 h+='<div class="wrap"><table><thead><tr><th>表示名</th><th>ユーザーID</th><th>ロール</th><th></th></tr></thead><tbody>'+Object.keys(CB.mem).map(function(pid){var m=CB.mem[pid],on=pid===CB.pid||CB.peers.some(function(p){return p.presence.uid===m.uid;}),rs=m.roles||[];
 return '<tr><td style="padding-top:10px">'+(on?'<span style="color:var(--ok)">●</span> ':'')+e(m.name)+'</td><td style="padding-top:10px;white-space:nowrap">'+e(m.uid)+'</td><td>'+(adm?ROLES.map(function(r){return '<label style="display:inline-block;margin:0 12px 2px 0;color:var(--tx)"><input type="checkbox" data-mr="'+pid+'|'+r+'" style="width:auto"'+(rs.indexOf(r)>=0?' checked':'')+'> '+r+'</label>';}).join(''):e(rs.join('、')))+'</td><td>'+(adm&&pid!==CB.pid?'<button class="b" data-mdel="'+pid+'">削除</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>';return h+matrix();};
@@ -447,7 +453,16 @@ if(d.mr){var a=d.mr.split('|'),m=CB.mem[a[0]];if(!m||!hasR('管理者'))return;v
 else if(d.mn!==undefined){var n=t.value.trim();if(n)CB.db.doc('members/'+CB.pid).update({name:n}).catch(function(){});}});
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-mdel],[data-recode]');if(!b||!CB.on||!hasR('管理者'))return;
 if(b.dataset.mdel){var pid=b.dataset.mdel;if(pid!==CB.pid)CB.db.doc('members/'+pid).delete().then(function(){toast('メンバーを削除しました');},function(){toast('削除できませんでした');});}
-else CB.db.doc('meta/project').update({code:genCode()}).then(function(){toast('招待コードを再発行しました');},function(){});});
+else CB.db.doc('meta/project').update({code:genCode()}).then(function(){toast('招待コードを再発行しました');var o=document.getElementById('cbig');if(o&&!o.hidden)setTimeout(codeBig,300);},function(){});});
+/* 招待コードの拡大表示（提示装置やプロジェクターに映すとき）。クリック・Esc・× で閉じる */
+function codeBig(){var o=document.getElementById('cbig');if(!o){o=document.createElement('div');o.id='cbig';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','招待コード');document.body.appendChild(o);
+  o.addEventListener('click',codeBigClose);}
+  var site=window.YSW?location.origin+'/app/':'';
+  o.innerHTML='<button class="cbx" aria-label="閉じる" title="閉じる">×</button><div class="cbl">招待コード</div><div class="cbc">'+e(CB.code)+'</div>'+(site?'<div class="cbu">'+e(site)+'</div>':'');
+  o.hidden=false;try{var r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(function(){});}catch(x){}}
+function codeBigClose(){var o=document.getElementById('cbig');if(!o||o.hidden)return;o.hidden=true;try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(x){}}
+document.addEventListener('click',function(ev){if(ev.target.closest('[data-cbig]'))codeBig();});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')codeBigClose();});
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-login],[data-logout],[data-vcopy],[data-vrenew]');if(!b||!window.YSW)return;var d=b.dataset;
 if(d.login!==undefined)YSW.login();else if(d.logout!==undefined)YSW.logout();
 else if(d.vcopy!==undefined){var i=document.getElementById('vlink');if(i){(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(function(){toast('コピーしました');},function(){i.select();document.execCommand('copy');toast('コピーしました');});}}
