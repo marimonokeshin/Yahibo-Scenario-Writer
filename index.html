@@ -199,6 +199,43 @@ table.sc{min-width:0!important}.sc colgroup{display:none}
 #cbig .cbc{font-size:min(19vw,32vh);font-weight:700;line-height:1;letter-spacing:.12em;margin-right:-.12em;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;white-space:nowrap}
 #cbig .cbu{font-size:min(3.4vw,4.5vh);color:var(--mu)}
 #cbig .cbx{position:absolute;top:16px;right:16px;width:44px;height:44px;border:1px solid var(--bd);border-radius:22px;background:none;color:var(--tx);font-size:22px;cursor:pointer}
+#sfd[hidden]{display:none}
+#sfd{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;display:flex;align-items:center;justify-content:center;padding:12px}
+.sf-box{width:860px;max-width:100%;height:560px;max-height:100%;display:flex;flex-direction:column;background:var(--p);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.4);overflow:hidden;color:var(--tx)}
+.sf-top{display:flex;align-items:center;padding:12px 12px 10px 18px;border-bottom:1px solid var(--ln)}.sf-top b{flex:1;font-size:15px}
+.sf-ib{width:28px;height:28px;display:inline-grid;place-items:center;border:0;border-radius:5px;background:none;color:var(--mu);cursor:pointer;padding:0;flex:none}.sf-ib:hover{background:var(--bar);color:var(--tx)}
+.sf-bd{flex:1;display:flex;min-height:0}
+.sf-sb{width:190px;flex:none;overflow:auto;padding:8px;background:var(--bg);border-right:1px solid var(--ln)}
+.sf-sb h4{margin:4px 8px 4px;font-size:11px;font-weight:600;color:var(--mu)}
+.sf-pl{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 8px;border:0;border-radius:5px;background:none;color:var(--tx);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.sf-pl:hover{background:var(--bar)}.sf-pl.on{background:var(--sel)}.sf-pl svg{flex:none}
+.sf-pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}.sf-dot.wn{background:var(--wn)}.sf-dot.off{background:var(--bd)}
+.sf-mn{flex:1;min-width:0;display:flex;flex-direction:column}
+.sf-bar{display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.sf-crumb{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;overflow:hidden;white-space:nowrap}.sf-crumb i{font-style:normal;color:var(--mu)}.sf-crumb span{color:var(--mu)}
+.sf-find{display:flex;align-items:center;gap:5px;width:150px;height:28px;padding:0 8px;border:1px solid var(--bd);border-radius:5px;background:var(--fld);color:var(--mu)}
+.sf-find input{flex:1;min-width:0;border:0;background:none;padding:0;color:var(--tx);font-size:12.5px;outline:0}
+.sf-list{flex:1;overflow:auto}
+.sf-empty{height:100%;min-height:150px;display:grid;place-items:center;padding:20px;text-align:center}
+.sf-login{display:flex;flex-direction:column;align-items:center;gap:12px}.sf-login b{font-size:14px}
+.sf-hd,.sf-r{display:grid;grid-template-columns:minmax(0,1fr) 140px 76px 100px;gap:10px;align-items:center}
+.sf-hd{position:sticky;top:0;padding:6px 14px;background:var(--p);border-bottom:1px solid var(--ln);font-size:11.5px;color:var(--mu)}
+.sf-r{width:100%;height:40px;padding:0 14px;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);font:inherit;font-size:13px;text-align:left;cursor:default}
+.sf-r:hover{background:var(--bar)}.sf-r.sel{background:var(--sel)}.sf-r>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-nm{display:flex;align-items:center;gap:9px;min-width:0}.sf-nm>span{overflow:hidden;text-overflow:ellipsis}
+.sf-doc{width:22px;height:22px;flex:none}.sf-th{width:36px;height:22px;flex:none;border-radius:3px;background:var(--bg) center/cover no-repeat;border:1px solid var(--ln)}
+.sf-mu{color:var(--mu)}.sf-tag{display:inline-block;padding:1px 8px;border-radius:9px;background:var(--chip);color:var(--chipt);font-size:11.5px}
+.sf-foot{padding:12px 16px 14px;border-top:1px solid var(--ln);background:var(--bg)}
+.sf-ft{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:8px 10px;align-items:center;margin-bottom:10px}
+.sf-ft input{height:30px;width:100%;flex:none}.sf-l{font-size:12.5px;color:var(--mu)}
+.sf-to{display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;color:var(--mu)}
+.sf-btns{display:flex;align-items:center;gap:8px}.sf-sp{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13px}
+@media (max-width:640px){#sfd{padding:0}.sf-box{height:100%;border-radius:0}.sf-bd{flex-direction:column}
+  .sf-sb{width:auto;display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--ln)}.sf-sb h4{display:none}
+  .sf-pl{width:auto;flex:none;padding:0 10px;border:1px solid var(--ln);border-radius:15px}.sf-pn{overflow:visible}
+  .sf-find{width:100px}.sf-hd{display:none}.sf-r{grid-template-columns:minmax(0,1fr) auto;height:auto;min-height:46px}.sf-r>span:nth-child(2),.sf-r>span:nth-child(3){display:none}
+  .sf-btns{flex-wrap:wrap}.sf-sp{flex-basis:100%}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -211,7 +248,7 @@ table.sc{min-width:0!important}.sc colgroup{display:none}
 <aside><h3 style="display:flex;align-items:center;gap:8px"><span style="flex:1">制作メモ（共有）</span><button class="b" id="mh" aria-expanded="true" aria-controls="memos" aria-label="制作メモを格納" title="格納" style="width:28px;height:26px;padding:0;display:flex;align-items:center;justify-content:center"></button></h3><div id="memos"></div><form id="mf" style="flex-wrap:wrap"><select id="mt" aria-label="メモの対象" style="flex-basis:100%"></select><input id="mi" placeholder="メモを書く" aria-label="メモ"><button class="b pri">追加</button></form></aside></div>
 </div>
 <input type="file" id="fi" accept="application/pdf,image/*" multiple hidden>
-<input type="file" id="pf" accept=".json,application/json" hidden>
+<input type="file" id="pf" accept=".swdx,.json,.zip,application/json,application/zip,application/vnd.yahibo.swdx" hidden>
 <div id="cm" hidden role="dialog" aria-label="切り抜き"></div>
 <div id="toast" role="status"></div>
 <script src="team.js"></script>
@@ -307,7 +344,7 @@ var mq=matchMedia('(prefers-color-scheme: light)');
 function applyDesign(){var r=pref==='system'?(mq.matches?'light':'dark'):pref;document.documentElement.dataset.theme=r;document.documentElement.dataset.accent=acc;try{localStorage.setItem('mtheme',pref);localStorage.setItem('maccent',acc);}catch(x){}}
 if(mq.addEventListener)mq.addEventListener('change',applyDesign);
 var PAGES=[['企画書','v:plan'],['構成','v:flow'],['絵コンテ','v:board'],['台本','v:script'],['担当・進捗','v:team'],['出力','v:out'],['メンバー','v:members'],['変更履歴','v:hist']];
-var MENUS=[{n:'ファイル',i:[['新規プロジェクト…','new'],['プロジェクトファイルを開く…','open'],['保存','save','Ctrl+S'],['プロジェクトファイルを保存…','savefile'],['連携用に書き出し…','lexp'],'-',['出力…','out'],'-',['終了']]},{n:'編集',i:[['元に戻す','','Ctrl+Z'],['やり直し','','Ctrl+Y'],'-',['切り取り','','Ctrl+X'],['コピー','','Ctrl+C'],['貼り付け','','Ctrl+V'],['削除']]},{n:'表示',i:'view'},{n:'プロジェクト',i:[['プロジェクト設定…'],['メンバーと権限…','v:members'],['変更履歴・復元…','v:hist'],'-',['編集ソフトとの連携を切り替え','link']]},{n:'ヘルプ',i:[['使い方'],['バージョン情報','about']]}];
+var MENUS=[{n:'ファイル',i:[['新規プロジェクト…','new'],['開く…','open'],['保存','save','Ctrl+S'],['名前を付けて保存…','savefile'],['連携用に書き出し…','lexp'],'-',['出力…','out'],'-',['終了']]},{n:'編集',i:[['元に戻す','','Ctrl+Z'],['やり直し','','Ctrl+Y'],'-',['切り取り','','Ctrl+X'],['コピー','','Ctrl+C'],['貼り付け','','Ctrl+V'],['削除']]},{n:'表示',i:'view'},{n:'プロジェクト',i:[['プロジェクト設定…'],['メンバーと権限…','v:members'],['変更履歴・復元…','v:hist'],'-',['編集ソフトとの連携を切り替え','link']]},{n:'ヘルプ',i:[['使い方'],['バージョン情報','about']]}];
 function viewItems(){var cp='v:'+S.view,o=[{h:'ページ'}];pagesFor().forEach(function(p){o.push([p[0],p[1],'',p[1]===cp]);});
 o.push('-',['制作メモ（共有）','memo','',!S.memoHide]);o.push('-',{h:'テーマ'});[['ライト','light'],['ダーク','dark'],['システムに合わせる','system']].forEach(function(t){o.push([t[0],'th:'+t[1],'',pref===t[1]]);});
 o.push('-',{h:'アクセントカラー'});[['青','blue'],['緑','green'],['オレンジ','orange'],['紫','purple']].forEach(function(t){o.push([t[0],'ac:'+t[1],'',acc===t[1]]);});return o;}
@@ -322,7 +359,7 @@ document.addEventListener('mouseover',function(ev){var m=ev.target.closest&&ev.t
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeMenu();});
 
 function flip(){var v=document.getElementById('view');v.classList.remove('pg');void v.offsetWidth;v.classList.add('pg');}
-function appAct(a){if(a==='save'){store();toast('保存しました');}else if(a==='new'&&window.YSW)newSiteDlg();else if(a==='new')ask('新しいプロジェクトを作成します。現在の内容は、このブラウザの保存領域から置き換わります。必要なら、先に「プロジェクトファイルを保存…」で保存してください。',blank);else if(a==='open')document.getElementById('pf').click();else if(a==='savefile')dl((S.plan.title||'project')+'.json',JSON.stringify(snap(),null,1));else if(a==='lexp')lexport();else if(a==='memo')setMemoHide(!S.memoHide);else if(a==='about')about();else if(a==='out'){S.view='out';render();flip();}else if(a==='link'){S.link=!S.link;head();toast(S.link?'編集ソフトと連携しました':'連携を解除しました');}else if(a.indexOf('v:')===0){S.view=a.slice(2);render();flip();}else toast('この機能は、まだ使えません（アルファ版）');}
+function appAct(a){if(a==='save'){store();toast('保存しました');}else if(a==='new'&&window.YSW)newSiteDlg();else if(a==='new')ask('新しいプロジェクトを作成します。現在の内容は、このブラウザの保存領域から置き換わります。必要なら、先に「プロジェクトファイルを保存…」で保存してください。',blank);else if(a==='open')sfDlg('open');else if(a==='savefile')sfDlg('save');else if(a==='lexp')lexport();else if(a==='memo')setMemoHide(!S.memoHide);else if(a==='about')about();else if(a==='out'){S.view='out';render();flip();}else if(a==='link'){S.link=!S.link;head();toast(S.link?'編集ソフトと連携しました':'連携を解除しました');}else if(a.indexOf('v:')===0){S.view=a.slice(2);render();flip();}else toast('この機能は、まだ使えません（アルファ版）');}
 function head(){CBhead();document.getElementById('pj').textContent=S.plan.title||'（無題）';var lk=document.getElementById('lk');if(lk){lk.textContent=S.link?'編集ソフトと連携中':'編集ソフト未連携';lk.style.borderColor=S.link?'var(--ok)':'var(--wn)';}document.getElementById('pg').textContent='進捗 '+pct()+'%';}
 function render(){layoutNorm();migrate();later();document.getElementById('nav').innerHTML=tabsFor().map(function(t){return '<button data-v="'+t[0]+'"'+(S.view===t[0]?' aria-current="true"':'')+'>'+t[1]+'</button>';}).join('');document.getElementById('view').innerHTML=V[S.view]();fitBd();lockView();jumpSec();document.getElementById('memos').innerHTML=memoHtml();mtOpts();head();pv();later();}
 document.addEventListener('input',function(ev){var t=ev.target,d=t.dataset,k;
@@ -396,7 +433,7 @@ function blank(){S.plan={theme:'',title:'新しい番組',len:'',target:'',over:
 function dlg(h){var m=document.getElementById('cm');m.innerHTML='<div class="cbox" style="max-width:480px;line-height:1.7">'+h+'</div>';m.hidden=false;return m;}
 function close0(){var m=document.getElementById('cm');m.hidden=true;m.innerHTML='';}
 function ask(msg,ok){dlg('<p>'+msg+'</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="b" id="c0">キャンセル</button><button class="b pri" id="c1">作成する</button></div>');document.getElementById('c0').onclick=close0;document.getElementById('c1').onclick=function(){close0();ok();};}
-function about(){dlg('<b style="font-size:16px">Yahibo Scenario Writer</b> <p>番組の企画・構成・絵コンテ・台本を作るソフトです。</p><p style="color:var(--mu)">アルファ版の主な制限：</p><ul style="margin:0 0 12px;padding-left:20px;color:var(--mu)"><li>共同作業は試験運用中です。権限はアプリ内の制御で、厳密な保護ではありません。変更履歴の復元は未対応です。</li><li>保存先は、このブラウザとプロジェクトファイル（.json）です。</li><li>PDFは、印刷用HTMLから、ブラウザで保存します。</li><li>Wordには、絵コンテの画像は入りません。</li></ul><div style="text-align:right"><button class="b pri" id="c0">閉じる</button></div>');document.getElementById('c0').onclick=close0;}
+function about(){dlg('<b style="font-size:16px">Yahibo Scenario Writer</b> <p>番組の企画・構成・絵コンテ・台本を作るソフトです。</p><p style="color:var(--mu)">アルファ版の主な制限：</p><ul style="margin:0 0 12px;padding-left:20px;color:var(--mu)"><li>共同作業は試験運用中です。権限はアプリ内の制御で、厳密な保護ではありません。変更履歴の復元は未対応です。</li><li>保存先は、このブラウザとプロジェクトファイル（.swdx）です。</li><li>PDFは、印刷用HTMLから、ブラウザで保存します。</li><li>Wordには、絵コンテの画像は入りません。</li></ul><div style="text-align:right"><button class="b pri" id="c0">閉じる</button></div>');document.getElementById('c0').onclick=close0;}
 function dl(name,data){if(!DL){toast('この環境では、ファイルを保存できません');return Promise.resolve(false);}return DL.save({filename:name,data:data}).then(function(){toast('保存しました：'+name);return true;},function(er){if(!er||er.code!=='declined')toast('保存できませんでした');return false;});}
 function rowsFor(c){return S.rows.filter(function(r){return !r.deleted&&(!c.types.length||c.types.indexOf(r.ty)>=0);});}
 function X(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
@@ -415,9 +452,97 @@ function printHtml(){var c=T();return '<!doctype html><html lang="ja"><head><met
 function fin(nm,data,lab){return dl(nm,data).then(function(ok){if(ok){S.log.unshift(new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'　'+(S.plan.title||'台本')+'（'+lab+'／'+T().name+'）');render();}});}
 function doOut(){var f=document.querySelector('input[name=fm]:checked').value,nm=(S.plan.title||'台本')+(f==='docx'?'.docx':'.html');
 if(f==='docx'){if(!window.JSZip){toast('Wordの出力に必要な部品を読み込めませんでした');return;}docx().then(function(b){return fin(nm,b,'Word');},function(){toast('出力できませんでした');});}else fin(nm,printHtml(),'印刷用HTML');}
-function saveSwdx(){if(!window.JSZip){toast('保存に必要な部品を読み込めませんでした');return;}var z=new JSZip();z.file('mimetype','application/vnd.yahibo.swdx',{compression:'STORE'});z.file('project.json',JSON.stringify(snap()));z.generateAsync({type:'uint8array',compression:'DEFLATE'}).then(function(b){return dl((S.plan.title||'project')+'.swdx.zip',b);});}
+function swdxBytes(){if(!window.JSZip)return Promise.resolve(null);var z=new JSZip();z.file('mimetype','application/vnd.yahibo.swdx',{compression:'STORE'});z.file('project.json',JSON.stringify(snap()));return z.generateAsync({type:'uint8array',compression:'DEFLATE'});}
+function saveSwdx(nm){nm=nm||S.plan.title||'project';if(!window.JSZip){dl(nm+'.json',JSON.stringify(snap(),null,1));return;}swdxBytes().then(function(b){return dl(nm+'.swdx',b);});}
+/* ---------- 保存・開くの画面（ファイルマネージャーの形。Matsuko Editor の fileDialog.ts と同じ見た目）----------
+   場所：このブラウザ（デスクトップ版は この PC）・OneDrive・Google ドライブ（サイトの sw-cloud.js があるとき）・チームのプロジェクト（開くとき）
+   中身の読み書きは今までと同じ：保存は snap() を .swdx にしたもの、開くは readProj() → apply() */
+var SFD=null,SFDOC='data:image/png;base64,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';
+function sfIc(p,f){return '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"'+(f?'':' fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"')+'>'+p+'</svg>';}
+var SFI={x:sfIc('<path d="M6 6l12 12M18 6 6 18"/>'),re:sfIc('<path d="M19 12a7 7 0 1 1-2-4.9M19 4v4h-4"/>'),find:sfIc('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>'),
+  pc:sfIc('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>'),web:sfIc('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>'),
+  team:sfIc('<circle cx="9" cy="9" r="3.2"/><circle cx="17" cy="10" r="2.5"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M15 15.2c3 0 5.2 1.3 6 3.8"/>'),
+  od:sfIc('<path d="M7 18h11a4 4 0 0 0 .4-7.98A6 6 0 0 0 7.2 9.1 4.5 4.5 0 0 0 7 18z" fill="#2b88d8"/>',1),
+  gd:sfIc('<path d="M8.5 3 2.5 13.5 6 19.5l6-10.5z" fill="#1fa463"/><path d="M15.5 3h-7l6 10.5h7z" fill="#ffd04b"/><path d="M6 19.5h12l3.5-6h-12z" fill="#4688f4"/>',1)};
+function sfLocalName(){return window.__TAURI_INTERNALS__?'この PC':'このブラウザ';}
+function sfWhen(t){if(!t)return '';var d=new Date(t),n=new Date(),p=function(x){return ('0'+x).slice(-2);};return (d.toDateString()===n.toDateString()?'今日 ':(d.getFullYear()!==n.getFullYear()?d.getFullYear()+'年':'')+(d.getMonth()+1)+'月'+d.getDate()+'日 ')+p(d.getHours())+':'+p(d.getMinutes());}
+function sfSize(n){return n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';}
+function sfFiles(){return window.YSWS&&YSWS.files?YSWS.files:null;}
+function sfClean(n){return String(n||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/\.(swdx|json)$/i,'').trim().slice(0,80);}
+function sfTeamOk(){try{return !!(window.YSW&&YSW.me&&YSW.me().name&&!(YSW.guest&&YSW.guest()));}catch(x){return false;}}
+function sfDlg(mode){
+  var F=sfFiles();SFD={mode:mode,id:'',st:'load',items:[],sel:-1,q:'',name:sfClean(S.plan.title)||'project',cs:{},ow:''};
+  var pc=[];if(F)['od','gd'].forEach(function(p){pc.push(F.state(p).then(function(v){SFD.cs[p]=v;}));});
+  Promise.all(pc).then(function(){
+    if(!SFD)return;var L=sfPlaces();
+    if(!L.length){SFD=null;document.getElementById('pf').click();return;}
+    sfGo(L[0].id);
+  });
+  sfDraw();
+}
+function sfPlaces(){var L=[],N={od:'OneDrive',gd:'Google ドライブ'};
+  if(SFD.mode==='save')L.push({id:'local',name:sfLocalName(),ic:window.__TAURI_INTERNALS__?SFI.pc:SFI.web});
+  ['od','gd'].forEach(function(p){var v=SFD.cs[p];if(v&&v!=='none')L.push({id:p,name:N[p],ic:SFI[p],st:v});});
+  if(SFD.mode==='open'&&sfTeamOk())L.push({id:'team',name:'チームのプロジェクト',ic:SFI.team});
+  return L;}
+function sfPlace(id){return sfPlaces().filter(function(p){return p.id===id;})[0]||{};}
+function sfGo(id){SFD.id=id;SFD.sel=-1;SFD.ow='';SFD.items=[];SFD.st='load';sfDraw();var t=SFD.tok=(SFD.tok||0)+1,F=sfFiles();
+  var done=function(L){if(!SFD||SFD.tok!==t)return;SFD.items=L;SFD.st='ok';sfDraw();},fail=function(er){if(!SFD||SFD.tok!==t)return;var m=String(er&&er.message||er);if(m==='LOGIN'){SFD.cs[id]='expired';SFD.st='expired';}else{SFD.st='err';SFD.err=m;}sfDraw();};
+  if(id==='local')return done([{k:'local',name:S.plan.title||'（無題）',mt:Date.now(),cur:1}]);
+  if(id==='team')return YSW.api('projects').then(function(j){done((j.projects||[]).map(function(x){return {k:'team',id:x.id,name:x.name||'（無題）',mt:x.edited||x.created||0,thumb:x.thumb||'',cur:x.id===YSW.pj};}).sort(function(a,b){return b.mt-a.mt;}));}).catch(fail);
+  var st=SFD.cs[id];if(st!=='ok'){SFD.st=st;sfDraw();return;}
+  F.list(id).then(function(L){done(L.map(function(x){return {k:'cloud',id:x.id,name:x.name,mt:x.mt,size:x.size};}));}).catch(fail);}
+function sfClose(){SFD=null;var m=document.getElementById('sfd');if(m){m.hidden=true;m.innerHTML='';}}
+function sfList(){var st=SFD.st,p=sfPlace(SFD.id);
+  if(st==='load')return '<div class="sf-empty"><span class="sf-mu">読み込み中…</span></div>';
+  if(st==='expired'||st==='login')return '<div class="sf-empty"><div class="sf-login">'+(p.ic||'').replace('width="16" height="16"','width="44" height="44"')+'<b>'+(st==='expired'?'接続が解除されています':e(p.name)+'にログインしていません')+'</b><button class="b pri" data-sf="login">'+(st==='expired'?'再ログイン':'ログイン')+'</button></div></div>';
+  if(st==='err')return '<div class="sf-empty"><span style="color:var(--er)">'+e(SFD.err)+'</span></div>';
+  var q=SFD.q.trim().toLowerCase(),L=SFD.items.map(function(x,i){x.i=i;return x;}).filter(function(x){return !q||x.name.toLowerCase().indexOf(q)>=0;});
+  if(!L.length)return '<div class="sf-empty"><span class="sf-mu">'+(q?'見つかりません':'ありません')+'</span></div>';
+  return '<div class="sf-hd"><span>名前</span><span>更新日時</span><span>サイズ</span><span>状態</span></div>'+L.map(function(x){
+    var ic=x.k==='team'&&x.thumb?'<span class="sf-th" style="background-image:url('+e(x.thumb)+')"></span>':'<img class="sf-doc" src="'+SFDOC+'" alt="">';
+    return '<button type="button" class="sf-r'+(x.i===SFD.sel?' sel':'')+'" data-sf="sel" data-sv="'+x.i+'"><span class="sf-nm">'+ic+'<span>'+e(x.name)+'</span></span><span class="sf-mu">'+e(sfWhen(x.mt))+'</span><span class="sf-mu">'+(x.size?sfSize(x.size):'')+'</span><span>'+(x.cur?'<span class="sf-tag">開いている</span>':'')+'</span></button>';}).join('');}
+function sfCanOk(){if(SFD.st!=='ok')return false;if(SFD.mode==='save')return true;var x=SFD.items[SFD.sel];return !!x&&!(x.k==='team'&&x.cur);}
+function sfDraw(){if(!SFD)return;var nm=document.getElementById('sfName');if(nm)SFD.name=nm.value;
+  var m=document.getElementById('sfd');if(!m){m=document.createElement('div');m.id='sfd';document.body.appendChild(m);}
+  var L=sfPlaces(),p=sfPlace(SFD.id),side=L.map(function(x){var dot=x.st?'<span class="sf-dot'+(x.st==='ok'?'':x.st==='expired'?' wn':' off')+'" title="'+(x.st==='ok'?'接続しています':x.st==='expired'?'接続が解除されています':'ログインしていません')+'"></span>':'';return '<button type="button" class="sf-pl'+(x.id===SFD.id?' on':'')+'" data-sf="pl" data-sv="'+x.id+'">'+x.ic+'<span class="sf-pn">'+e(x.name)+'</span>'+dot+'</button>';}).join('');
+  var crumb=SFD.id==='od'||SFD.id==='gd'?'<span>'+e(p.name)+'</span><i>›</i><b>Scenario Writer</b>':'<b>'+e(p.name||'')+'</b>',ft;
+  if(SFD.ow)ft='<div class="sf-btns"><span class="sf-sp">「'+e(SFD.ow)+'.swdx」を上書きしますか</span><button class="b" data-sf="owNo">キャンセル</button><button class="b pri" data-sf="ok" data-sv="1">上書きする</button></div>';
+  else if(SFD.mode==='save'){var loc=SFD.id==='local';
+    ft='<div class="sf-ft"><label class="sf-l" for="sfName">名前</label><input id="sfName" value="'+e(SFD.name)+'" autocomplete="off"'+(loc?' disabled':'')+'><span class="sf-mu">'+(loc?'':'.swdx')+'</span><span class="sf-l">保存先</span><span class="sf-to">'+(p.ic||'')+'<span>'+e(p.name||'')+(SFD.id==='od'||SFD.id==='gd'?' › Scenario Writer':'')+'</span></span><span></span></div>'+
+      '<div class="sf-btns"><span class="sf-sp"><button class="b" data-sf="file">ファイルに書き出す（.swdx）</button></span><button class="b" data-sf="no">キャンセル</button><button class="b pri" data-sf="ok"'+(sfCanOk()?'':' disabled')+'>保存</button></div>';}
+  else ft='<div class="sf-btns"><span class="sf-sp"><button class="b" data-sf="pf">ファイルから開く…</button></span><button class="b" data-sf="no">キャンセル</button><button class="b pri" data-sf="ok"'+(sfCanOk()?'':' disabled')+'>開く</button></div>';
+  m.innerHTML='<div class="sf-box" role="dialog" aria-modal="true" aria-labelledby="sfT"><div class="sf-top"><b id="sfT">'+(SFD.mode==='save'?'名前を付けて保存':'開く')+'</b><button type="button" class="sf-ib" data-sf="no" title="閉じる" aria-label="閉じる">'+SFI.x+'</button></div>'+
+    '<div class="sf-bd"><div class="sf-sb" role="navigation" aria-label="場所">'+(L.length?'<h4>場所</h4>':'')+side+'</div><div class="sf-mn"><div class="sf-bar"><div class="sf-crumb">'+crumb+'</div><button type="button" class="sf-ib" data-sf="re" title="読み込み直す" aria-label="読み込み直す">'+SFI.re+'</button><label class="sf-find">'+SFI.find+'<input id="sfQ" placeholder="検索" aria-label="検索" value="'+e(SFD.q)+'"></label></div><div class="sf-list" id="sfList">'+sfList()+'</div></div></div><div class="sf-foot">'+ft+'</div></div>';
+  m.hidden=false;
+  var q=document.getElementById('sfQ');q.oninput=function(){SFD.q=q.value;document.getElementById('sfList').innerHTML=sfList();};
+  var n=document.getElementById('sfName');if(n&&!n.disabled){n.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();sfOk();}};if(document.activeElement===document.body){n.focus();n.select();}}
+}
+function sfOk(conf){if(!SFD||!sfCanOk())return;var F=sfFiles(),id=SFD.id;
+  if(SFD.mode==='open'){var x=SFD.items[SFD.sel];sfClose();
+    if(x.k==='team'){location.href=location.pathname+'?p='+encodeURIComponent(x.id);return;}
+    toast('読み込んでいます…');F.get(id,x.id).then(readProj).then(function(s){var d=JSON.parse(s);
+      dlg('<p>「'+e(x.name.replace(/\.(swdx|json)$/i,''))+'」を開きます。今のプロジェクトは置き換わります。</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="b" id="c0">キャンセル</button><button class="b pri" id="c1">開く</button></div>');
+      document.getElementById('c0').onclick=close0;document.getElementById('c1').onclick=function(){close0();if(apply(d)){S.view='plan';render();flip();store();toast('プロジェクトを開きました');}else toast('読み込めませんでした');};
+    }).catch(function(er){toast(String(er&&er.message)==='LOGIN'?'接続が解除されています。もう一度開いて、再ログインしてください':'読み込めませんでした');});return;}
+  if(id==='local'){sfClose();store();toast(sfLocalName()+'に保存しました');return;}
+  var n=document.getElementById('sfName'),name=sfClean(n?n.value:SFD.name);if(!name){if(n)n.focus();return;}SFD.name=name;
+  var hit=SFD.items.filter(function(y){return y.name.toLowerCase()===(name+'.swdx').toLowerCase();})[0];
+  if(hit&&!conf){SFD.ow=name;sfDraw();return;}
+  sfClose();if(!window.JSZip){toast('保存できませんでした');return;}toast('保存しています…');
+  swdxBytes().then(function(b){return F.put(id,name+'.swdx',new Blob([b],{type:'application/vnd.yahibo.swdx'}),hit?hit.id:null);}).then(function(){toast((id==='od'?'OneDrive':'Google ドライブ')+'に「'+name+'.swdx」を保存しました');})
+    .catch(function(er){toast(String(er&&er.message)==='LOGIN'?'接続が解除されています。もう一度保存して、再ログインしてください':'保存できませんでした');});}
+document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-sf]');if(!t||!SFD)return;var a=t.getAttribute('data-sf'),v=t.getAttribute('data-sv');
+  if(a==='no')sfClose();else if(a==='pl')sfGo(v);else if(a==='re')sfGo(SFD.id);
+  else if(a==='sel'){var i=+v;if(SFD.sel===i&&Date.now()-(SFD.lt||0)<450){SFD.lt=0;sfOk();return;}SFD.sel=i;SFD.lt=Date.now();var x=SFD.items[i];if(SFD.mode==='save'&&x&&x.k==='cloud'){SFD.name=x.name.replace(/\.(swdx|json)$/i,'');}sfDraw();}
+  else if(a==='ok')sfOk(v==='1');else if(a==='owNo'){SFD.ow='';sfDraw();}
+  else if(a==='file'){var n=document.getElementById('sfName'),nm=sfClean(n&&!n.disabled?n.value:'')||null;sfClose();saveSwdx(nm);}
+  else if(a==='pf'){sfClose();document.getElementById('pf').click();}
+  else if(a==='login'){var p=SFD.id;sfFiles().login(p).then(function(){if(SFD){SFD.cs[p]='ok';sfGo(p);}},function(er){if(er&&er.message!=='cancel')toast('ログインできませんでした');});}
+});
+document.addEventListener('keydown',function(ev){if(SFD&&ev.key==='Escape'){ev.stopPropagation();sfClose();}},true);
 function readProj(f){return f.arrayBuffer().then(function(buf){var u=new Uint8Array(buf);if(u[0]===0x50&&u[1]===0x4b){if(!window.JSZip)throw 0;return JSZip.loadAsync(buf).then(function(z){var m=z.file('mimetype'),p=z.file('project.json');if(!m||!p)throw 0;return m.async('string').then(function(s){if(s.trim()!=='application/vnd.yahibo.swdx')throw 0;return p.async('string');});});}return new TextDecoder().decode(u);});}
-document.getElementById('pf').addEventListener('change',function(){var f=this.files[0];this.value='';if(!f)return;readProj(f).then(function(s){if(apply(JSON.parse(s))){S.view='plan';render();flip();store();toast('プロジェクトを開きました');}else toast('読み込めませんでした');}).catch(function(){toast('読み込めませんでした');});});
+if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.getElementById('pf').removeAttribute('accept');document.getElementById('pf').addEventListener('change',function(){var f=this.files[0];this.value='';if(!f)return;readProj(f).then(function(s){if(apply(JSON.parse(s))){S.view='plan';render();flip();store();toast('プロジェクトを開きました');}else toast('読み込めませんでした');}).catch(function(){toast('読み込めませんでした');});});
 var CB={db:null,room:null,pid:null,me:null,mem:{},peers:[],logs:[],last:{},got:{},on:false,ready:false,code:'',state:'ローカルモード（共同作業は使えません）',def:'',pv:''};
 var ROLES=['管理者','講師・ディレクター','企画担当','台本担当','素材担当','編集担当','音声担当','確認担当','閲覧者'],PERM={plan:['企画担当'],flow:['企画担当','台本担当'],cast:['企画担当','台本担当'],board:['台本担当'],script:['台本担当']},SEC={plan:'企画書',scenes:'構成・進捗',cards:'絵コンテ',rows:'台本',memos:'メモ',cast:'キャスト'};
 function myRoles(){return CB.me?CB.me.roles||[]:[];}
