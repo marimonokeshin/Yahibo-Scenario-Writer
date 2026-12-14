@@ -23,12 +23,18 @@ let doc = null, aw = null, ws = null;
 let on = false, synced = false, wait = 1000, timer = null, d1 = null, ever = false;
 let applying = false;
 let headT = null;
+// 日本語入力（IME）で変換中か。変換中は、書いている欄を書き換えない・描き直さない（変換が切れて文字が乱れる）
+let composing = false;
+let pendingRender = null; // 変換中に来た、描き直しの予定 { fd, rel }
+// サーバーが書いてよいと言った部分（チケットの write）。null はまだわからない
+let writable = null;
+let denies = 0;
 const changedSecs = new Set();
 
 const g = (n) => W[n];
 const S = () => g('S');
 const CB = () => g('CB');
-const can = (k) => (typeof g('canSec') === 'function' ? g('canSec')(k) : false);
+const can = (k) => (typeof g('canSec') === 'function' ? g('canSec')(k) : false) && (!writable || writable.includes(k));
 const toast = (m) => { if (typeof g('toast') === 'function') g('toast')(m); };
 
 function colorOf(s) {
@@ -47,8 +53,9 @@ function idsOf(k) {
 }
 
 // 画面 → Yjs（書ける部分だけ）
-function push() {
+function push(force) {
   if (!synced || applying) return;
+  if (composing && !force) return; // 変換が終わったら送る
   const s = S();
   ensureIds(s.scenes, 'scn');
   ensureIds(s.rows, 'row');
@@ -109,7 +116,7 @@ const isField = (el) => el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && fieldOf(e
 
 function applyRemote(fn) {
   // 先に、まだ入れていない手元の変更を Yjs に入れる（上書きしないように）
-  push();
+  push(true);
   const a = document.activeElement;
   const fd = isField(a) ? fieldOf(a) : null;
   let rel = null;
@@ -141,7 +148,11 @@ function applyRemote(fn) {
     const p = rel.map((r) => Y.createAbsolutePositionFromRelativePosition(r, doc));
     return p[0] && p[1] ? [p[0].index, p[1].index] : null;
   };
-  if (!fd || structural) {
+  if (composing) {
+    // 変換中：書いている欄には触らない。ほかの欄だけ書き換え、描き直しは変換のあとにする
+    if (!fd || structural) pendingRender = { fd, rel };
+    else { updateFields(a, null, true); if (CB()) CB().defer = true; }
+  } else if (!fd || structural) {
     renderKeep(fd, sel());
   } else {
     // 表示中の欄を、その場で書き換える。ほかの表示は、欄から出たときに描き直す
@@ -160,10 +171,11 @@ function valueFor(el) {
   return x ? x[fd.f] : null;
 }
 
-function updateFields(focused, sel) {
+function updateFields(focused, sel, skipFocused) {
   const els = document.querySelectorAll('#view [data-p],#view [data-sc],#view [data-r],#view [data-cc]');
   for (const el of els) {
     if (!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) continue;
+    if (skipFocused && el === focused) continue;
     const v = valueFor(el);
     if (v == null || String(v) === el.value) continue;
     el.value = String(v);
@@ -172,8 +184,27 @@ function updateFields(focused, sel) {
   if (focused && sel && document.activeElement === focused && (focused.selectionStart !== sel[0] || focused.selectionEnd !== sel[1])) focused.setSelectionRange(sel[0], sel[1]);
 }
 
+// 変換が終わったら：たまっていた描き直しをして、手元の変更を送る
+function afterCompose() {
+  if (composing) return;
+  if (pendingRender) {
+    const { fd, rel } = pendingRender;
+    pendingRender = null;
+    let sel = null;
+    if (fd && rel && doc) {
+      try {
+        const p = rel.map((r) => Y.createAbsolutePositionFromRelativePosition(r, doc));
+        if (p[0] && p[1]) sel = [p[0].index, p[1].index];
+      } catch { /* 位置がわからない */ }
+    }
+    push(true);
+    renderKeep(fd, sel);
+  } else push();
+}
+
 // 描き直して、書いていた欄に戻る
 function renderKeep(fd, sel) {
+  if (composing) { pendingRender = { fd, rel: null }; return; }
   const v = document.getElementById('view');
   const top = v ? v.scrollTop : 0;
   const a = document.activeElement;
@@ -246,6 +277,11 @@ function setMe() {
   aw.setLocalState(Object.assign({}, st, { name: c.me.name, uid: c.me.uid, color: colorOf(c.me.uid || c.pid || '') }));
 }
 
+// 比べるため：共有しない img を除いた写し
+function stripImg(v) {
+  return JSON.parse(JSON.stringify(v === undefined ? null : v, (k, x) => (k === 'img' || x === undefined ? undefined : x)));
+}
+
 const secEmpty = (k) => (k === 'plan' ? doc.getMap('plan').size === 0 : doc.getArray(k).length === 0);
 
 function firstSync() {
@@ -256,16 +292,22 @@ function firstSync() {
   try {
     for (const k of SECS) {
       if (secEmpty(k)) continue;
-      g('secSet')(k, readSec(doc, k));
+      const v = readSec(doc, k);
+      // 画面と同じなら入れない（つなぎ直すたびに描き直して、画面が揺れないように）
+      if (JSON.stringify(v) === JSON.stringify(stripImg(secVal(k)))) continue;
+      g('secSet')(k, v);
       got = true;
     }
   } finally { applying = false; }
   if (got) renderKeep(isField(document.activeElement) ? fieldOf(document.activeElement) : null, null);
   push();
-  if (!on) { on = true; if (ever) toast('同時編集に、つなぎ直しました'); }
+  if (!on) { on = true; if (ever && !denies) toast('同時編集に、つなぎ直しました'); }
   ever = true;
   wait = 1000;
   sendCursor();
+  // しばらく断られなければ、数え直す
+  const d0 = denies;
+  setTimeout(() => { if (denies === d0) denies = 0; }, 20000);
 }
 
 function onMessage(ev) {
@@ -283,9 +325,11 @@ function onMessage(ev) {
     awarenessProtocol.applyAwarenessUpdate(aw, decoding.readVarUint8Array(d), 'remote');
   } else if (type === MSG_DENY) {
     const why = decoding.readVarString(d);
-    toast(why === 'big' ? '大きすぎて共有できません' : 'この部分を編集する権限がありません');
+    // 何度も続くときは、知らせるのは 1 回だけ。つなぎ直すのも、間をあける（すぐだと、描き直しがくり返されて画面が揺れる）
+    if (!denies) toast(why === 'big' ? '大きすぎて共有できません' : 'この部分を編集する権限がありません');
+    denies++;
     // 手元の文書を作り直して、サーバーの内容に合わせる
-    reconnect(0, true);
+    reconnect(Math.min(1000 * 2 ** (denies - 1), 30000), true);
   }
 }
 
@@ -300,6 +344,7 @@ function connect() {
   const Y_ = W.YSW;
   Y_.api('ticket', {}).then((j) => {
     if (!j.ws) return; // 同時編集のサーバーがない：今までどおり（D1 の同期）
+    writable = Array.isArray(j.write) ? j.write : null;
     const u = new URL('api/p/' + encodeURIComponent(Y_.pj) + '/ws?t=' + encodeURIComponent(j.t), location.href);
     u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
     const s = new WebSocket(u.toString());
@@ -396,7 +441,15 @@ function caretXY(el, index) {
 
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
+// 描くのは、次の描画のときに 1 回だけ（スクロール・入力のたびに何度も描かない）
+let drawReq = 0;
 function drawCursors() {
+  if (drawReq) return;
+  drawReq = requestAnimationFrame(() => { drawReq = 0; drawCursorsNow(); });
+}
+
+let lastLayer = '';
+function drawCursorsNow() {
   if (!aw) return;
   const L = ensureLayer();
   const v = L.parentNode, vb = v.getBoundingClientRect();
@@ -428,7 +481,17 @@ function drawCursors() {
     }
     h += '<div style="position:absolute;left:' + X(r.right + 1) + 'px;transform:translateX(-100%);top:' + Yc(r.top - 17) + 'px;background:' + color + ';color:#fff;font-size:11px;line-height:16px;padding:0 4px;border-radius:3px 3px 0 0;white-space:nowrap;font-family:inherit">' + esc(st.name) + '</div>';
   });
+  if (h === lastLayer && L.dataset.drawn) return; // 変わっていない
+  // 名前の札などが本文の外にはみ出して、スクロールの範囲（とスクロールバー）を変えないように、本文の大きさで切る
+  L.style.display = 'none';
+  const sw = v.scrollWidth, sh = v.scrollHeight;
+  L.style.display = '';
+  L.style.width = sw + 'px';
+  L.style.height = sh + 'px';
+  L.style.overflow = 'hidden';
   L.innerHTML = h;
+  L.dataset.drawn = '1';
+  lastLayer = h;
 }
 
 // ---------- 始める ----------
@@ -441,6 +504,10 @@ function start() {
   document.addEventListener('focusin', cursorSoon);
   document.addEventListener('focusout', cursorSoon);
   document.addEventListener('input', cursorSoon);
+  document.addEventListener('compositionstart', () => { composing = true; }, true);
+  document.addEventListener('compositionend', () => { composing = false; setTimeout(afterCompose, 0); }, true);
+  // 欄から出たら、変換が残っていても終わりにする
+  document.addEventListener('focusout', () => { if (composing) { composing = false; setTimeout(afterCompose, 0); } }, true);
   addEventListener('scroll', () => drawCursors(), true);
   addEventListener('resize', () => drawCursors());
   // 描き直し（render）のあとにも、カーソルを描き直す

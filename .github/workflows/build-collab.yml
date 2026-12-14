@@ -1,0 +1,39 @@
+# collab/client・collab/shared を変えたら、collab.js（ブラウザー用にまとめたもの）を作り直して push する
+name: Build collab.js
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'collab/client/**'
+      - 'collab/shared/**'
+      - 'collab/package*.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: collab.js を作る
+        working-directory: collab
+        run: |
+          npm ci
+          npm run build
+      - name: 変わっていれば push する
+        run: |
+          if git diff --quiet -- collab.js; then
+            echo "変更なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add collab.js
+          git commit -m "collab.js を作り直す"
+          git push
