@@ -242,7 +242,7 @@ table.sc{min-width:0!important}.sc colgroup{display:none}
 </head>
 <body>
 <div id="app">
-<header><strong>Scenario Writer</strong><span id="pj">地元商店街 密着ドキュメント</span><span style="flex:1"></span><span id="pr" style="color:var(--ok)"></span><span id="me" style="color:var(--mu)"></span><span id="acct"></span><span id="pg" style="color:var(--mu)"></span><span id="sv" style="color:var(--ok)">● 保存済み</span></header>
+<header><strong>Scenario Writer</strong><span id="pj">地元商店街 密着ドキュメント</span><span style="flex:1"></span><span id="pr" style="color:var(--ok)"></span><span id="me" style="color:var(--mu)"></span><span id="acct"></span><span id="pg" style="color:var(--mu)"></span><span id="sv" hidden></span></header>
 <div id="mb" role="menubar"></div>
 <div class="body"><nav id="nav"></nav><main id="view"></main>
 <aside><h3 style="display:flex;align-items:center;gap:8px"><span style="flex:1">制作メモ（共有）</span><button class="b" id="mh" aria-expanded="true" aria-controls="memos" aria-label="制作メモを格納" title="格納" style="width:28px;height:26px;padding:0;display:flex;align-items:center;justify-content:center"></button></h3><div id="memos"></div><form id="mf" style="flex-wrap:wrap"><select id="mt" aria-label="メモの対象" style="flex-basis:100%"></select><input id="mi" placeholder="メモを書く" aria-label="メモ"><button class="b pri">追加</button></form></aside></div>
@@ -360,11 +360,14 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeMenu(
 
 function flip(){var v=document.getElementById('view');v.classList.remove('pg');void v.offsetWidth;v.classList.add('pg');}
 function appAct(a){if(a==='save'){store();toast('保存しました');}else if(a==='new'&&window.YSW)newSiteDlg();else if(a==='new')ask('新しいプロジェクトを作成します。現在の内容は、このブラウザの保存領域から置き換わります。必要なら、先に「プロジェクトファイルを保存…」で保存してください。',blank);else if(a==='open')sfDlg('open');else if(a==='savefile')sfDlg('save');else if(a==='lexp')lexport();else if(a==='memo')setMemoHide(!S.memoHide);else if(a==='about')about();else if(a==='out'){S.view='out';render();flip();}else if(a==='link'){S.link=!S.link;head();toast(S.link?'編集ソフトと連携しました':'連携を解除しました');}else if(a.indexOf('v:')===0){S.view=a.slice(2);render();flip();}else toast('この機能は、まだ使えません（アルファ版）');}
-function head(){CBhead();document.getElementById('pj').textContent=S.plan.title||'（無題）';var lk=document.getElementById('lk');if(lk){lk.textContent=S.link?'編集ソフトと連携中':'編集ソフト未連携';lk.style.borderColor=S.link?'var(--ok)':'var(--wn)';}document.getElementById('pg').textContent='進捗 '+pct()+'%';}
+/* プロジェクト名の前の「（未保存）」「（保存済み）」「（保存できません）」。前の「● 保存済み」の表示もここにまとめた */
+var SWU=0;function swMark(){return SWU===2?'（保存できません）':SWU?'（未保存）':'（保存済み）';}function unsv(v){SWU=v===2?2:v?1:0;var e=document.getElementById('unsv');if(e)e.textContent=swMark();}
+function pjSet(){var pj=document.getElementById('pj');pj.textContent='';var u=document.createElement('span');u.id='unsv';u.textContent=swMark();pj.appendChild(u);pj.appendChild(document.createTextNode(S.plan.title||'（無題）'));}
+function head(){CBhead();pjSet();var lk=document.getElementById('lk');if(lk){lk.textContent=S.link?'編集ソフトと連携中':'編集ソフト未連携';lk.style.borderColor=S.link?'var(--ok)':'var(--wn)';}document.getElementById('pg').textContent='進捗 '+pct()+'%';}
 function render(){layoutNorm();migrate();later();document.getElementById('nav').innerHTML=tabsFor().map(function(t){return '<button data-v="'+t[0]+'"'+(S.view===t[0]?' aria-current="true"':'')+'>'+t[1]+'</button>';}).join('');document.getElementById('view').innerHTML=V[S.view]();fitBd();lockView();jumpSec();document.getElementById('memos').innerHTML=memoHtml();mtOpts();head();pv();later();}
 document.addEventListener('input',function(ev){var t=ev.target,d=t.dataset,k;
 if(d.p)S.plan[d.p]=t.value;else if(d.sc){k=d.sc.split(':');S.scenes[k[0]][k[1]]=t.value;}else if(d.r){k=d.r.split(':');S.rows[k[0]][k[1]]=t.value;}else if(d.tn!==undefined){T().name=t.value;touch();pv();}else if(d.tcl!==undefined){T().cols[d.tcl].l=t.value;touch();pv();}else if(d.tcw!==undefined){T().cols[d.tcw].w=+t.value||0;touch();pv();}else return;
-document.getElementById('sv').textContent='● 保存中…';clearTimeout(input.h);input.h=setTimeout(saved,500);});
+document.getElementById('sv').textContent='● 保存中…';unsv(true);clearTimeout(input.h);input.h=setTimeout(saved,500);});
 function input(){}
 /* 台本の内容の欄：中身に合わせて高さを伸ばす（field-sizing に対応していないブラウザ用） */
 var FS=window.CSS&&CSS.supports&&CSS.supports('field-sizing','content');
@@ -425,7 +428,7 @@ document.addEventListener('drop',function(ev){if(ev.target.closest&&ev.target.cl
 var KEY='ysw-project-1',DL=null;
 if(window.claude&&claude.use)claude.use('downloads').then(function(d){DL=d;},function(){});
 function snap(){return {app:'Yahibo Scenario Writer',v:1,plan:S.plan,scenes:S.scenes.map(function(x){var c=Object.assign({},x);if(c.img&&c.img.indexOf('data:')!==0)c.img='';return c;}),rows:S.rows,memos:S.memos,cast:S.cast,cards:S.cards.map(function(c){var o=Object.assign({},c);if(o.img&&o.img.indexOf('data:')!==0)o.img='';return o;}),link:S.link};}
-function store(){thumbQueue();try{localStorage.setItem(KEY,JSON.stringify(snap()));return true;}catch(x){document.getElementById('sv').textContent='● 保存できません（容量不足）';return false;}}
+function store(){thumbQueue();try{localStorage.setItem(KEY,JSON.stringify(snap()));unsv(false);return true;}catch(x){document.getElementById('sv').textContent='● 保存できません（容量不足）';unsv(2);toast('保存できませんでした（容量不足）');return false;}}
 function later(){clearTimeout(later.h);later.h=setTimeout(function(){store();syncPush();},400);}
 function apply(d){if(!d||!d.plan||!d.scenes||!d.rows||!d.scenes.length)return false;S.plan=d.plan;S.scenes=d.scenes;S.rows=d.rows;S.memos=d.memos||[];S.cards=d.cards||[];S.cast=Array.isArray(d.cast)?d.cast:[];S.link=d.link!==false;S.sel=0;return true;}
 function restore(){try{apply(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(x){}}
@@ -733,7 +736,7 @@ document.body.appendChild(m);var r=b.getBoundingClientRect(),w=m.offsetWidth,h=m
 document.addEventListener('scroll',closeRm,true);
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeRm();});
 document.addEventListener('change',function(ev){var d=ev.target.dataset;if(d.cs!==undefined){S.cards[d.cs].sceneId=ev.target.value;later();}});
-document.addEventListener('input',function(ev){var d=ev.target.dataset;if(d.cc!==undefined){S.cards[d.cc].cap=ev.target.value;document.getElementById('sv').textContent='● 保存中…';clearTimeout(input.h);input.h=setTimeout(saved,500);}});
+document.addEventListener('input',function(ev){var d=ev.target.dataset;if(d.cc!==undefined){S.cards[d.cc].cap=ev.target.value;document.getElementById('sv').textContent='● 保存中…';unsv(true);clearTimeout(input.h);input.h=setTimeout(saved,500);}});
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-cdel]');if(b&&!b.disabled){S.cards.splice(+b.dataset.cdel,1);render();}});
 function testCard(){return window.__yswTest?'<div class="card" style="border-color:var(--wn)"><b>テストモード</b><p style="margin:6px 0">claude.aiの外で開いているため、このブラウザの中で、複数のタブを別々のユーザーとして試せます。タブごとに、アドレスの末尾に ?u=1、?u=2 … を付けて開いてください。最初に開いたタブが管理者になります。</p><button class="b" data-treset>テストデータを初期化</button></div>':'';}
 var _vm=V.members;V.members=function(){return _vm().replace('</h2>','</h2>'+testCard());};
@@ -760,7 +763,7 @@ return '<div class="card"><div class="cst-h"><span class="cst-n">'+(i+1)+'</span
 return '<h2>キャスト</h2><div class="cst-bar"><span>'+cs.length+' 人</span><button class="b" data-cprint'+(cs.length?'':' disabled')+'>キャスト表を出力</button><button class="b pri" data-cadd>＋ キャストを追加</button></div>'
 +(cs.length?cs.map(card).join(''):'<div class="card" style="color:var(--mu)">キャストはまだいません</div>');};
 document.addEventListener('input',function(ev){var t=ev.target,d=t.dataset,k;if(!d.ca)return;k=d.ca.split(':');var c=S.cast[+k[0]];if(!c)return;c[k[1]]=t.value;if(k[1]==='role'||k[1]==='actor'){var h=t.closest('.card');h=h&&h.querySelector('.cst-h b');if(h)h.innerHTML=castName(c);}
-document.getElementById('sv').textContent='● 保存中…';clearTimeout(input.h);input.h=setTimeout(saved,500);});
+document.getElementById('sv').textContent='● 保存中…';unsv(true);clearTimeout(input.h);input.h=setTimeout(saved,500);});
 document.addEventListener('change',function(ev){var t=ev.target,d=t.dataset;if(d.cas===undefined)return;var k=d.cas.split(':'),c=S.cast[+k[0]],id=k.slice(1).join(':');if(!c)return;/* 配列は作り直す（同時編集の文書と同じ配列を、その場で書き換えないように） */var cur=Array.isArray(c.scenes)?c.scenes:[];c.scenes=t.checked?(cur.indexOf(id)<0?cur.concat([id]):cur.slice()):cur.filter(function(x){return x!==id;});later();});
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-cadd],[data-cop],[data-cprint]');if(!b||b.disabled)return;var d=b.dataset;
 if(d.cadd!==undefined){S.cast.push({id:nid('cst'),role:'',actor:'',kind:'',desc:'',scenes:[],note:''});render();var l=document.querySelectorAll('[data-ca$=":role"]');if(l.length){l[l.length-1].focus();l[l.length-1].scrollIntoView({block:'center'});}}
